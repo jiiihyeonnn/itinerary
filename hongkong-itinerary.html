@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>홍콩 · 마카오 7일 (6/23–6/29)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  :root{
+    --ink:#172622;
+    --paper:#F2F4F1;
+    --card:#FFFFFF;
+    --muted:#6B7A74;
+    --line:#E3E7E2;
+    --jade:#0F6E5C;
+    --persimmon:#E2582B;
+    --gold:#C8922B;
+    --d1:#E2582B; --d2:#0F6E5C; --d3:#2D6E9E;
+    --d4:#C8922B; --d5:#2E8B7A; --d6:#1E9AA8; --d7:#6B7A74;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:48px;
+  }
+  .wrap{max-width:560px;margin:0 auto}
+
+  /* ---- Hero ---- */
+  header.hero{
+    background:linear-gradient(155deg,#0F6E5C 0%,#0c5849 55%,#0a4a3d 100%);
+    color:#fff;padding:34px 22px 26px;
+    position:relative;overflow:hidden;
+  }
+  header.hero::after{
+    content:"";position:absolute;right:-40px;top:-40px;
+    width:180px;height:180px;border-radius:50%;
+    background:radial-gradient(circle,rgba(226,88,43,.55),transparent 70%);
+  }
+  .kicker{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:#A7E7D5;font-weight:700}
+  header.hero h1{font-size:30px;line-height:1.15;margin:8px 0 6px;font-weight:800;letter-spacing:-.01em}
+  .dates{font-size:14px;color:#cdeee4}
+  .hero-meta{display:flex;gap:18px;margin-top:18px;flex-wrap:wrap}
+  .hero-meta div{font-size:12.5px;color:#d7f0e8}
+  .hero-meta b{display:block;font-size:14px;color:#fff;font-weight:700}
+
+  /* ---- Day nav ---- */
+  nav.days{
+    position:sticky;top:0;z-index:1000;
+    background:rgba(242,244,241,.92);backdrop-filter:saturate(1.4) blur(8px);
+    border-bottom:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:8px;padding:11px 16px;justify-content:center;
+  }
+  nav.days::-webkit-scrollbar{display:none}
+  nav.days a{
+    flex:0 0 auto;text-decoration:none;font-size:13px;font-weight:700;
+    color:var(--ink);background:#fff;border:1px solid var(--line);
+    padding:7px 13px;border-radius:999px;white-space:nowrap;
+  }
+  nav.days a .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+  section{padding:22px 16px 6px}
+  .sec-label{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px}
+
+  /* ---- Info cards ---- */
+  .info{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 4px;margin-bottom:14px}
+  .info h3{font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .info h3 .pin{width:9px;height:9px;border-radius:2px;background:var(--gold);transform:rotate(45deg)}
+  .info p{font-size:14px;color:#3c4a45;margin-bottom:12px}
+  .info p b{color:var(--ink)}
+  .tag{display:inline-block;background:#eef3f0;color:var(--jade);font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;margin:0 4px 4px 0}
+
+  /* ---- Checklist ---- */
+  ul.check{list-style:none;margin-bottom:8px}
+  ul.check li{
+    display:flex;gap:11px;align-items:flex-start;font-size:14px;
+    padding:11px 4px;border-top:1px solid var(--line);cursor:pointer;
+  }
+  ul.check li:first-child{border-top:none}
+  ul.check .box{
+    flex:0 0 auto;width:20px;height:20px;border:2px solid var(--jade);border-radius:6px;margin-top:1px;
+    display:flex;align-items:center;justify-content:center;transition:background .15s;
+  }
+  ul.check .box svg{width:12px;height:12px;opacity:0;transition:opacity .15s}
+  ul.check li.done .box{background:var(--jade)}
+  ul.check li.done .box svg{opacity:1}
+  ul.check li.done .txt{color:var(--muted);text-decoration:line-through}
+  ul.check .txt small{display:block;color:var(--muted);font-size:12.5px;text-decoration:none}
+
+  /* ---- Day blocks ---- */
+  .day{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px;scroll-margin-top:64px}
+  .day-head{padding:15px 16px;display:flex;align-items:center;gap:12px;color:#fff}
+  .day-num{font-size:12px;font-weight:800;letter-spacing:.12em;opacity:.9}
+  .day-head h2{font-size:17px;font-weight:800;line-height:1.2}
+  .day-head .dow{font-size:12.5px;opacity:.92;font-weight:600}
+  .day-tagline{font-size:12.5px;padding:8px 16px;background:#fafbfa;color:var(--muted);border-bottom:1px solid var(--line)}
+
+  /* ---- Route map per day ---- */
+  .routemap{background:#fafbfa;border-bottom:1px solid var(--line);padding:14px 12px 11px}
+  .routemap .track{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+  .routemap .track::-webkit-scrollbar{display:none}
+  .routemap .stop{flex:0 0 auto;width:76px;text-align:center;position:relative;padding:0 2px}
+  .routemap .stop .node{width:20px;height:20px;border-radius:50%;background:var(--rc);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;position:relative;z-index:1}
+  .routemap .stop:not(:last-child)::after{content:"";position:absolute;top:9px;left:50%;width:100%;height:2px;background:var(--rc);opacity:.3;z-index:0}
+  .routemap .stop b{display:block;font-size:11px;font-weight:700;color:var(--ink);line-height:1.2}
+  .routemap .stop small{display:block;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:1px}
+  .routemap .maptrip{display:inline-flex;align-items:center;gap:6px;margin-top:11px;font-size:12px;font-weight:700;color:var(--rc);text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px}
+  .routemap .maptrip:active{opacity:.6}
+  .routemap .maptrip::before{content:"";width:9px;height:9px;border-radius:50% 50% 50% 0;background:var(--rc);transform:rotate(-45deg)}
+  .routemap .leaf{height:210px;border-radius:12px;overflow:hidden;border:1px solid var(--line);z-index:0}
+  .routemap .leaf .leaflet-control-attribution{font-size:9px}
+  .mk{width:22px;height:22px;border-radius:50%;border:2px solid #fff;color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+
+  table{width:100%;border-collapse:collapse}
+  td{padding:12px 14px;vertical-align:top;border-top:1px solid var(--line);font-size:14px}
+  tr:first-child td{border-top:none}
+  td.t{
+    width:62px;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;
+    color:var(--jade);white-space:nowrap;letter-spacing:-.02em;
+  }
+  td.a .act{font-weight:600;color:var(--ink)}
+  td.a .note{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  td.a .eat{color:var(--persimmon);font-weight:700}
+  a.maplink{color:inherit;text-decoration:none;border-bottom:1.5px dotted currentColor;padding-bottom:.5px}
+  a.maplink:active{opacity:.6}
+
+  .endnote{font-size:13px;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:14px;padding:14px 15px;margin:8px 16px 0}
+  .endnote b{color:var(--ink)}
+
+  /* ---- Price table ---- */
+  table.price{width:100%;border-collapse:collapse;margin:2px 0 12px}
+  table.price th,table.price td{text-align:left;font-size:13px;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+  table.price thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:none;font-weight:700}
+  table.price td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  table.price td .sub{display:block;color:var(--muted);font-size:11.5px;font-weight:400}
+  table.price a{color:var(--jade);text-decoration:none;border-bottom:1px dotted var(--jade)}
+  .budget{background:#0f6e5c;color:#fff;border-radius:14px;padding:14px 16px;margin:2px 0 4px}
+  .budget .row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-top:1px solid rgba(255,255,255,.18)}
+  .budget .row:first-of-type{border-top:none}
+  .budget .row b{font-weight:700}
+  .budget .total{font-size:15px;font-weight:800;margin-top:6px;padding-top:9px;border-top:1.5px solid rgba(255,255,255,.4)}
+  .budget small{display:block;color:#bfe8dc;font-size:11.5px;margin-top:8px;line-height:1.45}
+  /* ---- Transport chips in tables ---- */
+  td.a .move{display:inline-flex;align-items:center;gap:5px;background:#eef3f0;color:var(--jade);font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;margin-top:5px}
+  td.a .move::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--jade)}
+  td.a .fare{color:var(--gold);font-weight:700}
+  .legend{font-size:12px;color:var(--muted);padding:0 16px 4px}
+  .legend span{border-bottom:1.5px dotted var(--muted);padding-bottom:1px}
+  footer{text-align:center;font-size:11.5px;color:var(--muted);padding:26px 16px 6px}
+
+  @media (prefers-reduced-motion:no-preference){
+    .day,.info{animation:rise .5s ease both}
+    @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">Family Trip</div>
+    <h1>홍콩 &amp; 마카오<br>6박 7일 여행</h1>
+    <div class="dates">2026년 6/23(화) – 6/29(월)</div>
+    <div class="hero-meta">
+      <div>숙소<b><a class="maplink" style="color:#fff" href="https://www.google.com/maps/search/?api=1&amp;query=Royal%20Plaza%20Hotel%20Mong%20Kok%20Hong%20Kong" target="_blank" rel="noopener">Royal Plaza (몽콕)</a></b></div>
+      <div>가는 편<b>09:00 → 11:40</b></div>
+      <div>오는 편<b>13:00 → 17:30</b></div>
+    </div>
+  </header>
+
+  <nav class="days">
+    <a href="#prep"><span class="dot" style="background:var(--gold)"></span>준비</a>
+    <a href="#d1"><span class="dot" style="background:var(--d1)"></span>Day 1</a>
+    <a href="#d2"><span class="dot" style="background:var(--d2)"></span>Day 2</a>
+    <a href="#d3"><span class="dot" style="background:var(--d3)"></span>Day 3</a>
+    <a href="#d4"><span class="dot" style="background:var(--d4)"></span>Day 4</a>
+    <a href="#d5"><span class="dot" style="background:var(--d5)"></span>Day 5</a>
+    <a href="#d6"><span class="dot" style="background:var(--d6)"></span>Day 6</a>
+    <a href="#d7"><span class="dot" style="background:var(--d7)"></span>Day 7</a>
+  </nav>
+
+  <!-- ===== Prep ===== -->
+  <section id="prep" style="scroll-margin-top:64px">
+    <div class="sec-label">출발 전 준비</div>
+
+    <div class="info">
+      <h3><span class="pin"></span>비자 &amp; 환전</h3>
+      <p><b>비자</b> — 한국 여권은 <b>무비자</b>(홍콩 90일 · 마카오 30일). 여권 유효기간 6개월 이상. 홍콩·마카오는 출입국이 따로라 마카오 갈 때 <b>여권 지참 필수</b>.</p>
+      <p><b>환전</b> — 통화는 <b>홍콩달러(HKD)</b>. 마카오는 HKD가 거의 1:1로 통용돼 <b>마카오 돈은 환전 불필요</b>. 카드·컨택리스·알리페이 잘 되지만, 타이오·재래시장·소형 식당은 <b>현금 위주</b>.</p>
+      <div>
+        <span class="tag">옥토퍼스 카드</span>
+        <span class="tag">HKD 현금 약간</span>
+        <span class="tag">SKT 가족로밍</span>
+        <span class="tag">우산 · 자외선차단제</span>
+      </div>
+    </div>
+
+    <div class="info">
+      <h3><span class="pin" style="background:var(--gold)"></span>티켓 가격 &amp; 예약 <small style="font-weight:500;color:var(--muted);font-size:12px">(성인 기준 · 2026)</small></h3>
+      <table class="price">
+        <thead><tr><th>항목</th><th style="text-align:right">요금(HKD)</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://webstore.np360.com.hk/en/c/tickets" target="_blank" rel="noopener">옹핑 360 케이블카</a> 왕복<span class="sub">스탠다드 캐빈 · 평일 10시 오픈 · 6/2~21 점검 후 재개</span></td><td class="num">$295</td></tr>
+          <tr><td><a href="https://www.thepeak.com.hk/en/ticket-and-booking/purchase-ticket/peak-tram-sky-pass" target="_blank" rel="noopener">피크트램 + 스카이테라스 428</a> 왕복 콤보<span class="sub">온라인 예매가 현장보다 저렴·빠름 · 평일 테라스 10시 오픈</span></td><td class="num">약 $148</td></tr>
+          <tr><td><a href="https://aqualuna.com.hk/experiences/symphony-of-lights-cruise-%E5%B9%BB%E5%BD%A9%E8%A9%A0%E9%A6%99%E6%B1%9F%E9%81%8A%E8%88%B9/" target="_blank" rel="noopener">아쿠아루나 심포니 크루즈</a><span class="sub">정크선 45분 · 음료 1잔 · Day 6 센트럴 9번 부두 19:30 보딩 → 20:00 쇼</span></td><td class="num">약 $300~390</td></tr>
+          <tr><td><a href="https://www.turbojet.com.hk/en/routing-sailing-schedule/hong-kong-macau/sailing-schedule-fares.aspx" target="_blank" rel="noopener">마카오 페리</a> 왕복 패키지<span class="sub">TurboJet 이코노미 1인 왕복 세트 · 유류할증 $18/편 별도</span></td><td class="num">약 $340+</td></tr>
+          <tr><td>옥토퍼스 카드<span class="sub">대여용 보증금 $50(환불) · 또는 관광객용 $39(환불 X)</span></td><td class="num">$50</td></tr>
+          <tr><td>심포니 오브 라이트 / 스타페리 야경<span class="sub">매일 20:00 · 무료</span></td><td class="num">무료</td></tr>
+        </tbody>
+      </table>
+      <div class="budget">
+        <div class="row"><span>교통 (옥토퍼스 충전 · MTR/버스/택시)</span><b>~$700</b></div>
+        <div class="row"><span>어트랙션 (케이블카·피크·페리·크루즈)</span><b>~$1,070</b></div>
+        <div class="row"><span>식비 (1일 약 $300, 7일)</span><b>~$2,100</b></div>
+        <div class="row total"><span>1인 합계 (숙박 제외)</span><span>약 HK$3,870 (≈ 66만원)</span></div>
+        <small>※ 쇼핑·옵션 보트 제외한 1인 추정. 환율 HK$1 ≈ 170원 기준.</small>
+      </div>
+    </div>
+
+    <div class="info">
+      <h3><span class="pin" style="background:var(--jade)"></span>교통 한눈에</h3>
+      <p><b>옥토퍼스 카드</b> — MTR·버스·트램·스타페리·편의점 결제 모두 가능. 공항 도착 후 MTR 카운터·세븐일레븐에서 구매. 1인 <b>$150~200 충전</b>이면 1주일 시내 이동 충분.</p>
+      <p><b>공항 ↔ 몽콕</b> — 짐 많은 도착일은 <b>택시(~$280, 40분)</b>가 편하고, 마지막 날은 <b>에어포트 익스프레스 인타운 체크인</b>(까우룽역에서 짐 부치고 탑승)이 가장 쾌적.</p>
+      <p><b>구글맵 &amp; Citymapper</b>로 실시간 버스·MTR 경로 확인. 2층 버스는 <b>앞자리</b>가 명당이에요.</p>
+      <div>
+        <span class="tag">옥토퍼스 충전 $150+</span>
+        <span class="tag">택시 현금/옥토퍼스</span>
+        <span class="tag">Citymapper 앱</span>
+      </div>
+    </div>
+
+    <div class="info">
+      <h3><span class="pin" style="background:var(--jade)"></span>날씨 팁</h3>
+      <p><b>6월 말 날씨</b> — 덥고 습하며(평균 30°C·습도 88%) 소나기·뇌우 시즌이라 우산 필수. 태풍 확률은 낮은 편.</p>
+      <p><b>일정</b> —  야외 위주인 Day 2 · 5 · 6은 서로 순서를 바꿔도 되고, 비 오는 날엔 서구룡 M+ · 고궁박물관(실내 · M+ 월요일/고궁 화요일 휴관 주의) · 하버시티 쇼핑몰을 그날로 당기세요.</p>
+      <p><b>주의</b> — 태풍 8호 경보 시 케이블카·페리 등 멈추니 홍콩 천문대(HKO) 경보 확인.</p>
+    </div>
+
+    <div class="info">
+      <h3><span class="pin" style="background:var(--persimmon)"></span>예약 체크리스트 <small style="font-weight:500;color:var(--muted);font-size:12px">(탭하면 체크)</small></h3>
+      <ul class="check" id="checklist">
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">마카오 왕복 페리 <small>TurboJet 왕복 패키지 · 귀환은 타이파 터미널 · 시간 지정 예약</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">옹핑 360 케이블카 <small>왕복 · 온라인이 현장보다 저렴·빠름 · 평일 10시 오픈</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">피크트램 + 스카이테라스 428 <small>콤보 티켓 온라인 예매 · Day 3 해질녘~야경(일몰 19:10경) · 줄 길어 미리 발권</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">아쿠아루나 심포니 크루즈 <small>Day 6 · 센트럴 9번 부두 19:30 보딩(20:00 쇼) · 정크선 좌석 한정, 미리 예매</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">스프링디어 북경오리 <small>Day 5 침사추이 저녁 · 예약 필수(오리 미리 주문) · 19:30~21:30 피크 피하기</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">(비 올 때 대체) 서구룡 M+ / 고궁문화박물관 <small>M+ 월요일 휴관 · 고궁 화요일 휴관 — 시간 지정 예매</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">eSIM 또는 포켓와이파이 <small>출발 전 준비</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">(선택) 인기 딤섬·식당 <small>예약 받는 곳만 · 대부분 워크인</small></span></li>
+        <li><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><path d="M5 12l5 5L20 6"/></svg></span><span class="txt">옥토퍼스 카드 <small>예약 불필요 · 공항 도착 후 구매·충전</small></span></li>
+      </ul>
+      <p style="font-size:12.5px;color:var(--muted);margin:6px 0 12px">무료/현장: 심포니 오브 라이트, 스타페리, 타이오 보트, 타이쿤, 치린 수도원·난련가든</p>
+    </div>
+  </section>
+
+
+
+  <!-- ===== Itinerary ===== -->
+  <section style="padding-top:6px">
+    <div class="sec-label">시간별 일정표</div>
+    <div class="legend">장소 이름 <span>밑줄</span> 을 누르면 구글지도가 열려요</div>
+
+    <!-- Day 1 -->
+    <div class="day" id="d1">
+      <div class="day-head" style="background:var(--d1)">
+        <div><div class="day-num">DAY 1</div><h2>삼수이포 &amp; 몽콕 야시장</h2></div>
+        <div class="dow" style="margin-left:auto">6/23<br>화</div>
+      </div>
+      <div class="routemap" style="--rc:var(--d1)">
+        <div class="leaf" id="map1"></div>
+        <a class="maptrip" href="https://www.google.com/maps/dir/?api=1&amp;origin=Hong%20Kong%20International%20Airport&amp;destination=Temple%20Street%20Night%20Market%20Hong%20Kong&amp;waypoints=Tim%20Ho%20Wan%20Sham%20Shui%20Po%7CApliu%20Street%20Sham%20Shui%20Po%7CFlower%20Market%20Road%20Mong%20Kok%7CLadies%20Market%20Mong%20Kok&amp;travelmode=transit" target="_blank" rel="noopener">구글지도로 전체 동선 보기</a>
+      </div>
+      <div class="day-tagline">도착 후 가볍게 · 북→남 일직선, 전부 호텔 도보·1정거장권</div>
+      <table>
+        <tr><td class="t">11:40</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Hong%20Kong%20International%20Airport" target="_blank" rel="noopener">공항</a> 도착</span><span class="note">입국·수하물 (~12:40)</span></td></tr>
+        <tr><td class="t">13:00</td><td class="a"><span class="act">택시로 호텔(약 40분), 짐 보관</span><span class="note">정식 체크인 14~15시</span><span class="move">택시 ≈40분 · <span class="fare">$270~300</span> / 또는 A21 버스 $35</span></td></tr>
+        <tr><td class="t">14:00</td><td class="a"><span class="act">점심 — <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Tim%20Ho%20Wan%20Sham%20Shui%20Po%20Hong%20Kong" target="_blank" rel="noopener">팀호완(삼수이포점)</a></span></span><span class="note">미슐랭 1스타 딤섬 · 1인 약 $80~120 · 워크인 · 프린스에드워드/삼수이포역 도보 6분 (동선상 자연스러움)</span></td></tr>
+        <tr><td class="t">15:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Apliu%20Street%20Sham%20Shui%20Po" target="_blank" rel="noopener">삼수이포</a> 로컬 거리 · 먹거리</span><span class="note">애플리우거리 전자상가·길거리 디저트 · 트렌디 카페 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Cafe%20Sausalito%20Sham%20Shui%20Po" target="_blank" rel="noopener">Café Sausalito</a></span> (요즘 뜨는 동네)</span></td></tr>
+        <tr><td class="t">16:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Flower%20Market%20Road%20Mong%20Kok" target="_blank" rel="noopener">꽃시장</a> · <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Goldfish%20Market%20Mong%20Kok" target="_blank" rel="noopener">금붕어거리</a> · <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Yuen%20Po%20Street%20Bird%20Garden%20Hong%20Kong" target="_blank" rel="noopener">새공원</a> 산책</span><span class="note">삼수이포서 한 정거장 · 중간 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Hacha%20bubble%20tea%20Hong%20Kong" target="_blank" rel="noopener">Hacha 버블티</a></span></span></td></tr>
+        <tr><td class="t">17:30</td><td class="a"><span class="act">저녁 — <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=애문생%20삼수이포%20홍콩" target="_blank" rel="noopener">애문생</a></span> 또는 몽콕 로컬 식당</span><span class="note">삼수이포 포장마차(소고기 감자볶음·해산물+맥주) · 17시 오픈, 오픈런 권장 · 피곤하면 호텔 근처로</span></td></tr>
+        <tr><td class="t">19:00</td><td class="a"><span class="act">호텔 체크인 · 짐 정리 → <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Ladies%20Market%20Mong%20Kok" target="_blank" rel="noopener">레이디스 마켓</a> 구경</span></td></tr>
+        <tr><td class="t">20:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Temple%20Street%20Night%20Market%20Hong%20Kong" target="_blank" rel="noopener">템플 스트리트 야시장</a> + <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Mido%20Cafe%2063%20Temple%20Street%20Yau%20Ma%20Tei" target="_blank" rel="noopener">미도카페(美都餐室)</a></span></span><span class="note">템플 스트리트 바로 옆 1950년 레트로 차찬텡 · 영화 배경 노포 · 밀크티·프렌치토스트 · 21시 마감(수요일 휴무지만 오늘은 화요일이라 OK) · 야식·디저트 가볍게</span></td></tr>
+      </table>
+    </div>
+
+    <!-- Day 2 -->
+    <div class="day" id="d2">
+      <div class="day-head" style="background:var(--d2)">
+        <div><div class="day-num">DAY 2</div><h2>란타우 · 빅부다 &amp; 타이오</h2></div>
+        <div class="dow" style="margin-left:auto">6/24<br>수</div>
+      </div>
+      <div class="routemap" style="--rc:var(--d2)">
+        <div class="leaf" id="map2"></div>
+        <a class="maptrip" href="https://www.google.com/maps/dir/?api=1&amp;origin=Tung%20Chung%20Station%20MTR&amp;destination=Citygate%20Outlets%20Tung%20Chung&amp;waypoints=Ngong%20Ping%20360%20Cable%20Car%20Tung%20Chung%7CTian%20Tan%20Buddha%20Lantau%7CTai%20O%20Fishing%20Village%20Lantau&amp;travelmode=transit" target="_blank" rel="noopener">구글지도로 전체 동선 보기</a>
+      </div>
+      <div class="day-tagline">하루 종일 란타우 한 지역 · 저녁도 통청서 마무리(복귀 동선 0)</div>
+      <table>
+        <tr><td class="t">09:00</td><td class="a"><span class="act">호텔 출발 → MTR <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Tung%20Chung%20Station%20MTR" target="_blank" rel="noopener">통청역</a></span><span class="note">약 40분</span><span class="move">MTR 몽콕→(라이킹 환승, 통청선)→통청 · ≈40분 · <span class="fare">$18</span></span></td></tr>
+        <tr><td class="t">10:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Ngong%20Ping%20360%20Cable%20Car%20Tung%20Chung" target="_blank" rel="noopener">옹핑 360 케이블카</a></span><span class="note">평일 10시 오픈 · 약 25분 탑승 · 평일이라 줄 짧음</span><span class="move">왕복 스탠다드 <span class="fare">$295</span> · 온라인 예매</span></td></tr>
+        <tr><td class="t">10:40</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Tian%20Tan%20Buddha%20Lantau" target="_blank" rel="noopener">천단대불(빅부다)</a> · <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Po%20Lin%20Monastery%20Lantau" target="_blank" rel="noopener">포린사</a></span><span class="note">268계단 · 힘들면 무료 셔틀버스 이용</span></td></tr>
+        <tr><td class="t">12:00</td><td class="a"><span class="act">포린사 <span class="eat">채식 점심</span></span><span class="note">옹핑마을 식당가에서 간단히도 OK</span></td></tr>
+        <tr><td class="t">13:30</td><td class="a"><span class="act">버스로 <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Tai%20O%20Fishing%20Village%20Lantau" target="_blank" rel="noopener">타이오 어촌</a></span><span class="note">약 20분</span><span class="move">21번 버스 (옹핑→타이오) · ≈20분 · <span class="fare">$11~28</span> · 현금/옥토퍼스</span></td></tr>
+        <tr><td class="t">14:00</td><td class="a"><span class="act">수상가옥 · 건어물거리 · 보트(돌고래) 옵션 · <span class="eat">간식</span></span></td></tr>
+        <tr><td class="t">16:30</td><td class="a"><span class="act">버스로 통청 복귀, <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Citygate%20Outlets%20Tung%20Chung" target="_blank" rel="noopener">시티게이트 아웃렛</a></span><span class="note">케이블카 줄 회피</span><span class="move">11번 버스 (타이오→통청) · ≈50분 · <span class="fare">$12</span></span></td></tr>
+        <tr><td class="t">18:00</td><td class="a"><span class="act">저녁 — 통청 <span class="eat">시티게이트 식당가</span> (광둥/딤섬/카페)</span><span class="note">란타우 다녀와 바로 식사. 식후 통청 → 몽콕 MTR ≈40분</span></td></tr>
+      </table>
+    </div>
+
+    <!-- Day 3 -->
+    <div class="day" id="d3">
+      <div class="day-head" style="background:var(--d3)">
+        <div><div class="day-num">DAY 3</div><h2>홍콩섬 — 타이쿤·소호 &amp; 피크 야경</h2></div>
+        <div class="dow" style="margin-left:auto">6/25<br>목</div>
+      </div>
+      <div class="routemap" style="--rc:var(--d3)">
+        <div class="leaf" id="map3"></div>
+        <a class="maptrip" href="https://www.google.com/maps/dir/?api=1&amp;origin=Central%20Hong%20Kong&amp;destination=Sky%20Terrace%20428%20Victoria%20Peak&amp;waypoints=Man%20Mo%20Temple%20Sheung%20Wan%7CTai%20Kwun%20Central%20Hong%20Kong%7CCentral%20Mid-Levels%20Escalator%20Hong%20Kong%7CPeak%20Tram%20Lower%20Terminus%20Garden%20Road%7CLugard%20Road%20Victoria%20Peak&amp;travelmode=transit" target="_blank" rel="noopener">구글지도로 전체 동선 보기</a>
+      </div>
+      <div class="day-tagline">낮엔 트렌디 센트럴·셩완 → 해질녘 피크 올라 일몰·야경 원샷 (낮+밤 둘 다)</div>
+      <table>
+        <tr><td class="t">09:30</td><td class="a"><span class="act">호텔 출발 → <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Central%20Hong%20Kong" target="_blank" rel="noopener">센트럴</a></span><span class="move">MTR 몽콕→센트럴 ≈20분 · <span class="fare">$13</span></span></td></tr>
+        <tr><td class="t">10:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Man%20Mo%20Temple%20Sheung%20Wan" target="_blank" rel="noopener">셩완 만모사</a> · 할리우드 로드 · 캣스트리트</span><span class="note"><span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Halfway%20Coffee%20Upper%20Lascar%20Row%20Sheung%20Wan" target="_blank" rel="noopener">Halfway Coffee</a></span> 커피 한 잔</span></td></tr>
+        <tr><td class="t">11:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Tai%20Kwun%20Central%20Hong%20Kong" target="_blank" rel="noopener">타이쿤</a> · <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=PMQ%20Hong%20Kong" target="_blank" rel="noopener">PMQ</a> · 소호</span><span class="note">옛 중앙경찰서를 개조한 헤리티지·아트 복합공간(무료) · 요즘 핫플 · 카페·갤러리·부티크 · 센트럴↔소호는 <b><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Central%20Mid-Levels%20Escalator%20Hong%20Kong" target="_blank" rel="noopener">미드레벨 에스컬레이터</a></b>(세계 최장 야외 에스컬레이터)로 오르내림</span></td></tr>
+        <tr><td class="t">12:30</td><td class="a"><span class="act">점심 — <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=City%20Hall%20Maxim%27s%20Palace%20Central%20Hong%20Kong" target="_blank" rel="noopener">Maxim's Palace</a></span></span><span class="note">시티홀 트롤리 딤섬(11~15시, 하버뷰) · 또는 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Tsim%20Chai%20Kee%20Noodle%20Wellington%20Street%20Central" target="_blank" rel="noopener">Tsim Chai Kee</a></span> 미슐랭 완탕면 · 소호 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Bakehouse%20Central%20Staunton%20Street%20Soho" target="_blank" rel="noopener">Bakehouse</a></span> 에그타르트</span></td></tr>
+        <tr><td class="t">14:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Sai%20Ying%20Pun%20Hong%20Kong" target="_blank" rel="noopener">사이잉푼</a> 카페거리 · 센트럴서 한낮 더위 피해 실내·카페 휴식</span><span class="note">가장 더운 시간대라 카페·갤러리·쇼핑몰로 천천히 (피크는 해질녘에 올라가니 체력 아끼기)</span></td></tr>
+        <tr><td class="t">16:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Peak%20Tram%20Lower%20Terminus%20Garden%20Road" target="_blank" rel="noopener">피크트램</a> 탑승 → <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Sky%20Terrace%20428%20Victoria%20Peak" target="_blank" rel="noopener">스카이테라스 428</a></span><span class="note">일몰 전에 올라가 자리 선점 · 일몰 시간대는 줄 길어 <b>온라인 콤보 미리 발권</b> 필수</span><span class="move">트램+428 왕복 콤보 <span class="fare">약 $148</span> · 평일 테라스 22시까지</span></td></tr>
+        <tr><td class="t">17:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Lugard%20Road%20Victoria%20Peak" target="_blank" rel="noopener">루가드 로드</a> 평지 산책 (밝을 때)</span><span class="note">하버 전망의 한적한 자연길 · 약 40분 왕복 평지 · 이후 피크 갤러리아 카페서 쉬며 일몰 대기</span></td></tr>
+        <tr><td class="t">19:10</td><td class="a"><span class="act">일몰 → <b>빅토리아 하버 야경</b> 감상 (스카이테라스 428)</span><span class="note">낮 → 밤 전환이 피크의 백미 · 6월 말 일몰 약 19:10 · 사진 명소</span></td></tr>
+        <tr><td class="t">20:00</td><td class="a"><span class="act">하산 · 센트럴/소호 <span class="eat">저녁</span></span><span class="note">란콰이퐁·소호 일대 식당·바 · 내려올 때 트램 줄 길면 15번 버스/택시</span></td></tr>
+      </table>
+    </div>
+
+    <!-- Day 4 -->
+    <div class="day" id="d4">
+      <div class="day-head" style="background:var(--d4)">
+        <div><div class="day-num">DAY 4</div><h2>마카오 당일치기</h2></div>
+        <div class="dow" style="margin-left:auto">6/26<br>금</div>
+      </div>
+      <div class="routemap" style="--rc:var(--d4)">
+        <div class="leaf" id="map4"></div>
+        <a class="maptrip" href="https://www.google.com/maps/dir/?api=1&amp;origin=China%20Ferry%20Terminal%20Tsim%20Sha%20Tsui&amp;destination=Taipa%20Ferry%20Terminal%20Macau&amp;waypoints=Senado%20Square%20Macau%7CRuins%20of%20St%20Paul%27s%20Macau%7CA-Ma%20Temple%20Macau%7CThe%20Venetian%20Macao&amp;travelmode=transit" target="_blank" rel="noopener">구글지도로 전체 동선 보기</a>
+      </div>
+      <div class="day-tagline">필수 · 여권 지참 · 긴 하루 (오갈 때 침사추이 China Ferry T. 이용)</div>
+      <table>
+        <tr><td class="t">07:30</td><td class="a"><span class="act">호텔 출발 → <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=China%20Ferry%20Terminal%20Tsim%20Sha%20Tsui" target="_blank" rel="noopener">China Ferry Terminal</a></span><span class="note">택시 약 10분 (몽콕서 가까움)</span></td></tr>
+        <tr><td class="t">09:00</td><td class="a"><span class="act">페리 출발 → 마카오 타이파 도착·입국</span><span class="note">TurboJet 이코노미 ≈75분 · 여권 지참</span><span class="move">왕복 패키지 <span class="fare">약 $340+</span> · 6/15부 마카오측 타이파 터미널 일원화</span></td></tr>
+        <tr><td class="t">10:30</td><td class="a"><span class="act">타이파 → 구시가 이동 → <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Senado%20Square%20Macau" target="_blank" rel="noopener">세나도 광장</a> · 성 도밍고 성당</span><span class="note">오전 시원할 때 구시가 먼저</span><span class="move">타이파→마카오반도 버스/택시 ≈20분 · 또는 카지노 무료 셔틀 경유</span></td></tr>
+        <tr><td class="t">11:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Ruins%20of%20St%20Paul%27s%20Macau" target="_blank" rel="noopener">성 바울 성당 유적</a> · 몬테 요새</span></td></tr>
+        <tr><td class="t">12:30</td><td class="a"><span class="act"><span class="eat">포르투갈식 점심 + 에그타르트</span></span><span class="note">세나도 인근 로컬 포르투갈 식당 · 마가렛 카페 에그타르트</span></td></tr>
+        <tr><td class="t">14:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=A-Ma%20Temple%20Macau" target="_blank" rel="noopener">마조각 사원</a> → 카지노 무료 셔틀로 코타이</span><span class="move">카지노 무료 셔틀버스 <span class="fare">$0</span> · 터미널·호텔 순환</span></td></tr>
+        <tr><td class="t">15:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=The%20Venetian%20Macao" target="_blank" rel="noopener">베네시안 마카오</a>(곤돌라·쇼핑) · 파리지앵 분수</span><span class="note">콜로안 마을의 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Lord%20Stow%27s%20Bakery%20Coloane%20Macau" target="_blank" rel="noopener">Lord Stow's</a></span> 원조 포르투갈 에그타르트 꼭(택시 10분)</span></td></tr>
+        <tr><td class="t">19:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Taipa%20Ferry%20Terminal%20Macau" target="_blank" rel="noopener">타이파 터미널</a> 귀환 페리</span><span class="note">코타이에서 가까움 · 예약분 탑승</span><span class="move">코타이→타이파 터미널 셔틀/택시 ≈10분</span></td></tr>
+        <tr><td class="t">20:30</td><td class="a"><span class="act">홍콩 도착 · 호텔</span></td></tr>
+      </table>
+    </div>
+
+    <!-- Day 5 -->
+    <div class="day" id="d5">
+      <div class="day-head" style="background:var(--d5)">
+        <div><div class="day-num">DAY 5</div><h2>초이홍 · 치린 수도원 &amp; 서구룡·침사추이</h2></div>
+        <div class="dow" style="margin-left:auto">6/27<br>토</div>
+      </div>
+      <div class="routemap" style="--rc:var(--d5)">
+        <div class="leaf" id="map5"></div>
+        <a class="maptrip" href="https://www.google.com/maps/dir/?api=1&amp;origin=Mong%20Kok%20Hong%20Kong&amp;destination=Spring%20Deer%20Restaurant%20Mody%20Road%20Tsim%20Sha%20Tsui&amp;waypoints=Choi%20Hung%20Estate%20Hong%20Kong%7CChi%20Lin%20Nunnery%20Diamond%20Hill%7CWong%20Tai%20Sin%20Temple%20Hong%20Kong%7CWest%20Kowloon%20Cultural%20District%20M%2B%20Hong%20Kong&amp;travelmode=transit" target="_blank" rel="noopener">구글지도로 전체 동선 보기</a>
+      </div>
+      <div class="day-tagline">전부 구룡 쪽으로 묶음 — 동→서 일직선(초이홍 → 치린 → 웡타이신 → 서구룡 → 침사추이), 바다 안 건넘</div>
+      <table>
+        <tr><td class="t">09:00</td><td class="a"><span class="act">호텔 출발 → MTR <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Choi%20Hung%20Station%20Hong%20Kong" target="_blank" rel="noopener">초이홍역</a> (C3/C4 출구)</span><span class="move">MTR 몽콕→초이홍 · ≈20분 · <span class="fare">$8</span></span></td></tr>
+        <tr><td class="t">09:25</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Choi%20Hung%20Estate%20basketball%20court%20Hong%20Kong" target="_blank" rel="noopener">초이홍 아파트</a> 무지개 농구장 사진</span><span class="note">인스타 성지 · 주민 거주지라 조용히 · <b>2028년 철거 예정이라 지금이 기회</b></span></td></tr>
+        <tr><td class="t">10:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Nan%20Lian%20Garden%20Diamond%20Hill" target="_blank" rel="noopener">난련가든</a> · <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Chi%20Lin%20Nunnery%20Diamond%20Hill" target="_blank" rel="noopener">치린 수도원</a></span><span class="note">당나라식 정원·연못·목조 사찰 · 무료 · 고요한 산책</span><span class="move">초이홍→다이아몬드힐 한 정거장(서쪽) · 도보 연결</span></td></tr>
+        <tr><td class="t">12:00</td><td class="a"><span class="act">점심 — <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Long%20Men%20Lou%20Vegetarian%20Nan%20Lian%20Garden" target="_blank" rel="noopener">난련가든 채식당(龍門樓)</a></span></span><span class="note">정원 폭포 옆 채식 · 또는 다이아몬드힐 Plaza Hollywood 푸드코트</span></td></tr>
+        <tr><td class="t">13:15</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Wong%20Tai%20Sin%20Temple%20Hong%20Kong" target="_blank" rel="noopener">웡타이신 사원</a></span><span class="note">화려한 도교 사원 · 소원/운세로 유명</span><span class="move">다이아몬드힐→웡타이신 한 정거장(서쪽) · ≈5분</span></td></tr>
+        <tr><td class="t">14:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=West%20Kowloon%20Cultural%20District%20Art%20Park%20Hong%20Kong" target="_blank" rel="noopener">서구룡 문화지구</a> · 아트파크 하버 산책</span><span class="note">잔디·하버뷰 산책로 · 비 오면 <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=M%2B%20Museum%20West%20Kowloon%20Hong%20Kong" target="_blank" rel="noopener">M+</a> · 고궁박물관 실내로</span><span class="move">웡타이신→서구룡 MTR ≈20분</span></td></tr>
+        <tr><td class="t">16:30</td><td class="a"><span class="act">침사추이로 이동 · 가볍게 휴식 · <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Jenny%20Bakery%20Tsim%20Sha%20Tsui%20Hong%20Kong" target="_blank" rel="noopener">제니 베이커리</a></span> 버터쿠키 픽업(기념품)</span><span class="move">서구룡→침사추이 도보/MTR ≈10분</span></td></tr>
+        <tr><td class="t">19:00</td><td class="a"><span class="act">저녁 — <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Spring%20Deer%20Restaurant%20Mody%20Road%20Tsim%20Sha%20Tsui" target="_blank" rel="noopener">스프링디어(鹿鳴春)</a></span> 북경오리</span><span class="note">오리 1마리 약 $400 · <b>예약 필수</b> · 7:30~9:30 피크 피하면 빨리 나옴</span></td></tr>
+        <tr><td class="t">21:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=HK%20City%20Sightseeing%20bus%20Tsim%20Sha%20Tsui" target="_blank" rel="noopener">야간 릭샤 관광버스</a> (HK City Sightseeing 오픈탑)</span><span class="note">2층버스 야경 투어 · 또는 하버뷰 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Eyebar%20iSquare%20Tsim%20Sha%20Tsui%20Hong%20Kong" target="_blank" rel="noopener">아이바(Eyebar)</a></span>에서 한잔(도보 5분)</span></td></tr>
+      </table>
+    </div>
+
+    <!-- Day 6 -->
+    <div class="day" id="d6">
+      <div class="day-head" style="background:var(--d6)">
+        <div><div class="day-num">DAY 6</div><h2>스탠리·리펄스 베이 &amp; 하버 크루즈</h2></div>
+        <div class="dow" style="margin-left:auto">6/28<br>일</div>
+      </div>
+      <div class="routemap" style="--rc:var(--d6)">
+        <div class="leaf" id="map6"></div>
+        <a class="maptrip" href="https://www.google.com/maps/dir/?api=1&amp;origin=Central%20Hong%20Kong&amp;destination=Aqua%20Luna%20Central%20Pier%209%20Hong%20Kong&amp;waypoints=Aberdeen%20Promenade%20Hong%20Kong%7CStanley%20Market%20Hong%20Kong%7CMurray%20House%20Stanley%20Hong%20Kong%7CRepulse%20Bay%20Beach%20Hong%20Kong&amp;travelmode=transit" target="_blank" rel="noopener">구글지도로 전체 동선 보기</a>
+      </div>
+      <div class="day-tagline">남부 해변(여유) → 센트럴 복귀 → 아쿠아루나 야경 크루즈로 피날레</div>
+      <table>
+        <tr><td class="t">10:00</td><td class="a"><span class="act">호텔 출발 → 센트럴 → 2층 버스(6/6X/260)</span><span class="note">해안 경관 · 약 50분</span><span class="move">센트럴 익스체인지 스퀘어 정류장 승차 · <span class="fare">$10.5</span> · 2층 앞자리 추천</span></td></tr>
+        <tr><td class="t">10:40</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Aberdeen%20Promenade%20Hong%20Kong" target="_blank" rel="noopener">애버딘</a> 삼판보트 · <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Ap%20Lei%20Chau%20Hong%20Kong" target="_blank" rel="noopener">압레이차우</a></span><span class="note">수상가옥·삼판 투어 · 압레이차우 카페/시장 · 이후 버스로 스탠리</span></td></tr>
+        <tr><td class="t">12:00</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Stanley%20Market%20Hong%20Kong" target="_blank" rel="noopener">스탠리 마켓</a> · <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Murray%20House%20Stanley%20Hong%20Kong" target="_blank" rel="noopener">머레이 하우스</a> · 해안 산책</span><span class="note">꼭! <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Bakehouse%20Stanley%20Main%20Street" target="_blank" rel="noopener">Bakehouse 스탠리</a></span> 사워도우 에그타르트 (스탠리 메인스트리트)</span></td></tr>
+        <tr><td class="t">13:00</td><td class="a"><span class="act">스탠리 워터프론트 <span class="eat">점심(시푸드)</span></span></td></tr>
+        <tr><td class="t">14:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Repulse%20Bay%20Beach%20Hong%20Kong" target="_blank" rel="noopener">리펄스 베이 해변</a></span><span class="note">버스 10분 · 휴식</span></td></tr>
+        <tr><td class="t">17:30</td><td class="a"><span class="act">센트럴 복귀 · 이른 저녁</span><span class="note">코즈웨이베이 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Coucou%20Hotpot%20Causeway%20Bay%20Hong%20Kong" target="_blank" rel="noopener">Coucou 핫팟</a></span> · 틴하우 <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Sister%20Wah%20Beef%20Brisket%20Tin%20Hau" target="_blank" rel="noopener">Sister Wah</a></span> 소고기 국수 가능</span><span class="move">리펄스→센트럴 버스 ≈40분</span></td></tr>
+        <tr><td class="t">19:30</td><td class="a"><span class="act"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Aqua%20Luna%20Central%20Pier%209%20Hong%20Kong" target="_blank" rel="noopener">아쿠아루나</a> 심포니 크루즈 보딩</span><span class="note">센트럴 9번 부두 · 사전 예매 필수</span></td></tr>
+        <tr><td class="t">20:00</td><td class="a"><span class="act">심포니 오브 라이트 — 정크선 위에서 관람 <b>(여행 피날레)</b></span><span class="note">약 45분 항해 · 음료 1잔 포함 · 성인 약 HK$300~390</span></td></tr>
+      </table>
+    </div>
+
+    <!-- Day 7 -->
+    <div class="day" id="d7">
+      <div class="day-head" style="background:var(--d7)">
+        <div><div class="day-num">DAY 7</div><h2>출국</h2></div>
+        <div class="dow" style="margin-left:auto">6/29<br>월</div>
+      </div>
+      <div class="routemap" style="--rc:var(--d7)">
+        <div class="leaf" id="map7"></div>
+        <a class="maptrip" href="https://www.google.com/maps/dir/?api=1&amp;origin=Mong%20Kok%20Hong%20Kong&amp;destination=Hong%20Kong%20International%20Airport&amp;waypoints=Australia%20Dairy%20Company%20Jordan%20Hong%20Kong&amp;travelmode=transit" target="_blank" rel="noopener">구글지도로 전체 동선 보기</a>
+      </div>
+      <div class="day-tagline">오전만 가볍게 · 13:00 비행기</div>
+      <table>
+        <tr><td class="t">07:30</td><td class="a"><span class="act">아침 — <span class="eat"><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Australia%20Dairy%20Company%20Jordan%20Hong%20Kong" target="_blank" rel="noopener">호주우유회사</a></span> (조던)</span><span class="note">7:30 오픈 · 에그샌드위치 + 스팀밀크푸딩 · 몽콕서 MTR 2정거장</span></td></tr>
+        <tr><td class="t">09:00</td><td class="a"><span class="act">호텔 복귀 · 체크아웃 · 짐</span></td></tr>
+        <tr><td class="t">10:00</td><td class="a"><span class="act">호텔 출발 → <a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Hong%20Kong%20International%20Airport" target="_blank" rel="noopener">공항</a></span><span class="note">전날 에어포트익스프레스 인타운 체크인 추천</span><span class="move">에어포트 익스프레스 까우룽역→공항 ≈21분 · <span class="fare">$110</span> (당일 왕복 동일가)</span></td></tr>
+        <tr><td class="t">11:00</td><td class="a"><span class="act">공항 도착 · 체크인</span></td></tr>
+        <tr><td class="t">13:00</td><td class="a"><span class="act">출발 → 17:30 도착</span></td></tr>
+      </table>
+    </div>
+
+    <div class="endnote">
+      <b>잊지말자 !</b> — 꼭 가야하는 곳은 없으니, 사이좋게, 재밌게, 잘 놀다 옵시다(･ω<)☆~
+    </div>
+  </section>
+
+  <footer> [ 홍콩 & 마카오 가족 여행 ] <br> ♡ planned by 지현 ♡ </footer>
+</div>
+
+<script>
+  // ---- Day route maps (Leaflet + OpenStreetMap) ----
+  var DAYS = [
+    {id:'map1', color:'#E2582B', stops:[['1. 공항',22.3080,113.9185],['2. 팀호완(삼수이포)',22.3300,114.1620],['3. 애플리우거리(삼수이포)',22.3308,114.1622],['4. 꽃·금붕어시장',22.3247,114.1700],['5. 레이디스 마켓',22.3186,114.1707],['6. 템플 스트리트 야시장',22.3070,114.1700],['7. 미도카페(야우마테이)',22.3063,114.1707]]},
+    {id:'map2', color:'#0F6E5C', stops:[['1. 통청역',22.2890,113.9410],['2. 옹핑360 케이블카',22.2560,113.9020],['3. 빅부다·포린사',22.2540,113.9050],['4. 타이오 어촌',22.2530,113.8600],['5. 시티게이트(저녁)',22.2890,113.9415]]},
+    {id:'map3', color:'#2D6E9E', stops:[['1. 센트럴',22.2845,114.1590],['2. 셩완 만모사',22.2838,114.1497],['3. 타이쿤·PMQ',22.2818,114.1540],['4. 피크트램 하부역',22.2780,114.1610],['5. 스카이테라스 428(해질녘 야경)',22.2710,114.1490],['6. 루가드 로드',22.2720,114.1430]]},
+    {id:'map4', color:'#C8922B', stops:[['1. China Ferry Terminal',22.2978,114.1685],['2. 세나도 광장',22.1936,113.5400],['3. 성 바울 유적',22.1976,113.5407],['4. 마조각 사원',22.1860,113.5310],['5. 베네시안',22.1460,113.5590],['6. 타이파 페리터미널',22.1530,113.5650]]},
+    {id:'map5', color:'#2E8B7A', stops:[['1. 초이홍 아파트',22.3345,114.2090],['2. 난련가든·치린 수도원',22.3392,114.2012],['3. 웡타이신 사원',22.3422,114.1936],['4. 서구룡 아트파크·M+',22.3015,114.1585],['5. 스프링디어 북경오리(침사추이)',22.2975,114.1745]]},
+    {id:'map6', color:'#1E9AA8', stops:[['1. 센트럴',22.2845,114.1590],['2. 애버딘',22.2480,114.1547],['3. 스탠리 마켓',22.2190,114.2130],['4. 머레이 하우스',22.2175,114.2135],['5. 리펄스 베이',22.2360,114.1950],['6. 아쿠아루나(센트럴 9번 부두)',22.2880,114.1605]]},
+    {id:'map7', color:'#6B7A74', stops:[['1. 호텔(몽콕)',22.3170,114.1715],['2. 호주우유회사(조던)',22.3046,114.1712],['3. 공항',22.3080,113.9185]]}
+  ];
+  function initMaps(){
+    if(typeof L === 'undefined') return;
+    DAYS.forEach(function(d){
+      var el = document.getElementById(d.id);
+      if(!el) return;
+      var map = L.map(el, {scrollWheelZoom:false, zoomControl:true});
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+      var pts = d.stops.map(function(s){return [s[1], s[2]];});
+      L.polyline(pts, {color:d.color, weight:3, opacity:.75}).addTo(map);
+      d.stops.forEach(function(s, i){
+        var icon = L.divIcon({className:'', html:'<div class="mk" style="background:'+d.color+'">'+(i+1)+'</div>', iconSize:[22,22], iconAnchor:[11,11]});
+        L.marker([s[1], s[2]], {icon:icon}).addTo(map).bindPopup(s[0]);
+      });
+      if(pts.length === 1){ map.setView(pts[0], 14); }
+      else { map.fitBounds(pts, {padding:[30,30]}); }
+    });
+  }
+  window.addEventListener('load', initMaps);
+
+  document.querySelectorAll('#checklist li').forEach(function(li){
+    li.addEventListener('click',function(e){
+      if(e.target.closest('a')) return;
+      li.classList.toggle('done');
+    });
+  });
+</script>
+</body>
+</html>
